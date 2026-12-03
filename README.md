@@ -52,3 +52,11 @@ La configuración se guarda en `%APPDATA%\cl.diegoalvial.rueda-audio\config.json
 
 - La rueda no se ve encima de juegos en pantalla completa exclusiva; usa «ventana sin bordes». Los audios suenan igual.
 - Cerrar la ventana la manda a la bandeja; para salir del todo usa «Salir» en el icono de la bandeja.
+
+## Instalador
+
+Cada push a `main` y cada PR compilan el instalador en GitHub Actions («Instalador Windows»). Se descarga desde la pestaña Actions, en el apartado Artifacts de la ejecución: `rueda-audio-windows` trae el `.exe` (NSIS) y el `.msi`.
+
+Para publicar una versión con descarga directa, crea una etiqueta: `git tag v0.1.0 && git push origin v0.1.0`. El instalador queda en Releases.
+
+Windows SmartScreen puede advertir que la app no está firmada: «Más información» y «Ejecutar de todas formas».
