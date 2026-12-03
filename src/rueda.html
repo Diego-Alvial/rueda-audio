@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rueda</title>
+<link rel="stylesheet" href="estilo.css">
+<style>
+html,body{background:transparent!important;height:100%;overflow:hidden;user-select:none}
+#svg{position:fixed;inset:10px;width:calc(100% - 20px);height:calc(100% - 20px);opacity:0;transform:scale(.92);transition:opacity .09s,transform .09s}
+body.abierta #svg{opacity:1;transform:none}
+</style>
+</head>
+<body>
+<svg id="svg" viewBox="0 0 600 600" preserveAspectRatio="xMidYMid meet"></svg>
+<script src="shared.js"></script>
+<script src="rueda.js"></script>
+</body>
+</html>
