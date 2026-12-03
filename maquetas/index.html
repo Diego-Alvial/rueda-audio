@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maquetas rueda de audio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday, gamer overlay: confident, quick to read
+   IDEA a game's radial "emote wheel" that pops over your screen during a call
+   PICTURE the live wheel, large, switching between three designs
+   COLOUR graphite ground fixed in both themes, warm bone ink, coral accent, per-sound colours
+   TYPE Chakra Petch for titles and wheel labels + Inter for text
+   LAYOUT laptop: stage left, config panel right; phone: title, stage, panel stacked */
+:root{color-scheme:dark;--bg:#131317;--panel:#1d1d24;--line:#2e2e38;--ink:#f3efe8;--mute:#a7a3ad;--acc:#ff5a4e;--sky:#8ec5ff}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Chakra Petch",Inter,sans-serif;line-height:1.05;letter-spacing:-.02em;margin:0;text-wrap:balance}
+h1{font-size:clamp(30px,4.2vw,46px)}
+h2{font-size:clamp(24px,3vw,32px);margin-bottom:14px}
+h3{font-size:19px;margin-bottom:6px}
+.band{padding:clamp(22px,3.5vw,48px) max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.top{display:flex;flex-wrap:wrap;gap:16px 28px;align-items:end;justify-content:space-between;padding-bottom:0}
+.top p{margin:8px 0 0;color:var(--mute);max-width:60ch}
+.tabs{display:flex;flex-wrap:wrap;gap:8px}
+.tab{font:600 15px Inter,sans-serif;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:10px 16px;min-height:44px;cursor:pointer}
+.tab[aria-selected=true]{background:var(--acc);border-color:var(--acc);color:#1a0d0b}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+.main{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:20px;align-items:stretch}
+.stage{position:relative;border-radius:18px;overflow:hidden;background:radial-gradient(120% 90% at 30% 20%,#2a2a36,#141419 70%);border:1px solid var(--line);min-height:520px;display:flex;flex-direction:column}
+.desk{position:absolute;inset:0;opacity:.35;background:repeating-linear-gradient(0deg,transparent 0 39px,#ffffff0d 39px 40px),repeating-linear-gradient(90deg,transparent 0 39px,#ffffff0d 39px 40px)}
+.bar{position:relative;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding:12px 14px;border-bottom:1px solid var(--line);background:#16161bcc}
+.bar .hint{font-size:14px;color:var(--mute)}
+kbd{font:600 13px Inter,sans-serif;background:#2b2b35;border:1px solid #3c3c48;border-bottom-width:2px;border-radius:6px;padding:1px 7px;color:var(--ink);white-space:nowrap}
+.btn{font:600 15px Inter,sans-serif;border-radius:10px;border:1px solid var(--line);background:#26262f;color:var(--ink);padding:9px 14px;min-height:44px;cursor:pointer}
+.btn:hover{background:#30303b}
+.btn.hot{background:var(--acc);border-color:var(--acc);color:#1a0d0b}
+.pages{display:flex;gap:6px}
+.pg{font:600 14px Inter,sans-serif;background:transparent;color:var(--mute);border:1px solid var(--line);border-radius:8px;padding:6px 12px;min-height:44px;cursor:pointer}
+.pg[aria-pressed=true]{color:var(--ink);border-color:var(--sky);background:#8ec5ff1a}
+.svgbox{position:relative;flex:1;min-height:420px}
+.svgbox svg{position:absolute;inset:0;width:100%;height:100%;touch-action:manipulation}
+.closed{position:absolute;inset:0;display:grid;place-items:center;text-align:center;color:var(--mute);padding:20px}
+.closed b{display:block;font:700 24px "Chakra Petch",sans-serif;color:var(--ink);margin-bottom:6px}
+svg text{font-family:"Chakra Petch",Inter,sans-serif;fill:var(--ink);pointer-events:none}
+svg [data-i]{cursor:pointer}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:14px}
+.panel .row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center}
+.sw{width:14px;height:14px;border-radius:4px}
+.nm{font-weight:600;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pct{font-variant-numeric:tabular-nums;font-size:14px;color:var(--mute);width:3.6em;text-align:right}
+.it{display:grid;grid-template-columns:14px minmax(5.5em,8em) minmax(0,1fr) 3.6em 44px;gap:10px;align-items:center}
+.it.on .nm{color:var(--acc)}
+.play{width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:#26262f;cursor:pointer;display:grid;place-items:center}
+.play svg{width:14px;height:14px;fill:var(--ink)}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:28px;background:transparent;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:linear-gradient(90deg,var(--c,var(--acc)) var(--p,50%),#3a3a46 var(--p,50%))}
+input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:linear-gradient(90deg,var(--c,var(--acc)) var(--p,50%),#3a3a46 var(--p,50%))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:var(--ink);margin-top:-6px;border:0}
+input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:var(--ink);border:0}
+.sep{border:0;border-top:1px solid var(--line);margin:2px 0}
+.lbl{font-size:14px;color:var(--mute)}
+.chk{display:flex;gap:10px;align-items:center;font-size:15px;min-height:44px;cursor:pointer}
+.chk input{width:20px;height:20px;accent-color:var(--acc)}
+.keybtn{font:600 15px Inter,sans-serif;background:#26262f;border:1px dashed #4a4a58;color:var(--ink);border-radius:10px;padding:9px 14px;min-height:44px;cursor:pointer;white-space:nowrap}
+.keybtn.rec{border-color:var(--acc);color:var(--acc)}
+.why{color:var(--mute);font-size:15px;margin:0}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}
+.card p{margin:0;color:var(--mute);font-size:15px}
+.tag{display:inline-block;font-size:13px;font-weight:600;color:#1a0d0b;background:var(--sky);border-radius:6px;padding:1px 7px;margin-left:6px;vertical-align:2px}
+.flow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0 16px}
+.node{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 14px;font-weight:600;font-size:15px}
+.node.k{border-color:var(--acc);color:var(--acc)}
+.arr{color:var(--mute);font-weight:700}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px}
+ul{margin:0;padding-left:20px}
+li{margin:4px 0}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--mute);font-weight:600}
+a{color:var(--sky)}
+.small{font-size:13px;color:var(--mute)}
+@media(max-width:900px){.main{grid-template-columns:minmax(0,1fr)}.grid3{grid-template-columns:minmax(0,1fr)}.two{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.stage{min-height:440px}.svgbox{min-height:360px}.it{grid-template-columns:14px minmax(4.5em,6em) minmax(0,1fr) 3.4em 44px;gap:8px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<header class="band top wrap">
+  <div>
+    <h1>Rueda de audio: elige una maqueta</h1>
+    <p>Tres formas de la misma rueda. Ábrela con <kbd>T</kbd> (en la app será tu atajo global), haz clic o pulsa <kbd>1</kbd>–<kbd>8</kbd> para sonar, y usa la ruedita del mouse sobre un audio para subir o bajar su volumen.</p>
+  </div>
+  <div class="tabs" role="tablist" id="tabs">
+    <button class="tab" role="tab" data-v="radial">A · Rueda clásica</button>
+    <button class="tab" role="tab" data-v="burbujas">B · Anillo de burbujas</button>
+    <button class="tab" role="tab" data-v="abanico">C · Abanico</button>
+  </div>
+</header>
+
+<main class="band wrap">
+  <div class="main">
+    <section class="stage" aria-label="Vista previa de la rueda">
+      <div class="desk"></div>
+      <div class="bar">
+        <div class="pages" id="pages"></div>
+        <span class="hint" id="hint"></span>
+        <button class="btn hot" id="toggle">Cerrar rueda</button>
+      </div>
+      <div class="svgbox" id="box"><svg id="svg" viewBox="0 0 600 600" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Rueda de audios"></svg></div>
+    </section>
+
+    <aside class="panel" aria-label="Configuración">
+      <div class="row" style="grid-template-columns:minmax(0,1fr) auto">
+        <h3 style="margin:0">Audios de <span id="pgname">Memes</span></h3>
+        <button class="btn" id="stop">Detener todo</button>
+      </div>
+      <div id="list" style="display:flex;flex-direction:column;gap:2px"></div>
+      <hr class="sep">
+      <div class="it" style="grid-template-columns:minmax(5.5em,8em) minmax(0,1fr) 3.6em">
+        <label class="nm" for="master">Volumen maestro</label>
+        <input type="range" id="master" min="0" max="100" value="80">
+        <span class="pct" id="masterv">80%</span>
+      </div>
+      <label class="chk"><input type="checkbox" id="mon" checked> Escucharme también en mis audífonos</label>
+      <div class="row" style="grid-template-columns:minmax(0,1fr) auto">
+        <span class="lbl">Atajo global para abrir la rueda</span>
+        <button class="keybtn" id="key">Ctrl + Alt + Q</button>
+      </div>
+      <p class="why">Ejemplos de prueba: los sonidos se generan en el navegador. En la app real serían tus archivos MP3, WAV u OGG arrastrados aquí.</p>
+    </aside>
+  </div>
+</main>
+
+<section class="band wrap">
+  <h2>Qué distingue a cada maqueta</h2>
+  <div class="grid3">
+    <div class="card"><h3>A · Rueda clásica</h3><p>Gajos grandes como las ruedas de gestos de los juegos. Se apunta con el mouse en una dirección y se suelta. La más rápida a ciegas; hasta 8 audios por página se leen bien.</p></div>
+    <div class="card"><h3>B · Anillo de burbujas</h3><p>Botones redondos numerados con un aro que muestra el volumen. Más limpio, deja ver la pantalla en el centro y combina bien con atajos <kbd>1</kbd>–<kbd>8</kbd>.</p></div>
+    <div class="card"><h3>C · Abanico</h3><p>Cartas en semicírculo que salen desde abajo. Ocupa la mitad de la pantalla y deja espacio para nombres largos y una barra de volumen visible en cada carta.</p></div>
+  </div>
+</section>
+
+<section class="band wrap">
+  <div class="two">
+    <div>
+      <h2>Cómo sonará por tu micrófono</h2>
+      <p>Discord solo escucha un dispositivo de entrada, así que la app mezcla tu voz y los audios y los entrega por un cable de audio virtual.</p>
+      <div class="flow">
+        <span class="node">Tu micrófono</span><span class="arr">→</span>
+        <span class="node k">App rueda (mezcla)</span><span class="arr">→</span>
+        <span class="node">CABLE Input</span><span class="arr">→</span>
+        <span class="node">Discord: entrada = CABLE Output</span>
+      </div>
+      <ul>
+        <li>Instalar <a href="https://vb-audio.com/Cable/">VB-CABLE</a> (gratuito, Windows y macOS). Crea un par de dispositivos: «CABLE Input» (salida) y «CABLE Output» (entrada).</li>
+        <li>La app lee tu micrófono real, le suma los audios con su volumen y manda todo a «CABLE Input».</li>
+        <li>En Discord, Ajustes de voz: dispositivo de entrada «CABLE Output». Conviene desactivar la supresión de ruido de Discord, que a veces corta la música.</li>
+        <li>El monitor manda una copia de los audios (sin tu voz) a tus audífonos para que tú también los oigas.</li>
+        <li>Alternativa sin programar la mezcla: Voicemeeter, pero es otra app que configurar. Recomiendo la mezcla dentro de la app.</li>
+      </ul>
+    </div>
+    <div>
+      <h2>Tecnología recomendada</h2>
+      <div class="scroll"><table>
+        <thead><tr><th></th><th>Tauri 2 <span class="tag">recomendada</span></th><th>Electron</th></tr></thead>
+        <tbody>
+          <tr><td>Tamaño</td><td>Instalador de pocos MB</td><td>Más de 100 MB</td></tr>
+          <tr><td>Atajo global</td><td>Plugin oficial global-shortcut</td><td>globalShortcut integrado</td></tr>
+          <tr><td>Ventana superpuesta</td><td>Transparente, siempre encima</td><td>Igual</td></tr>
+          <tr><td>Audio</td><td>Web Audio en WebView2 (Chromium) eligiendo dispositivo de salida</td><td>Web Audio en Chromium, el más probado</td></tr>
+          <tr><td>Lenguaje</td><td>HTML/JS + algo de Rust</td><td>Solo HTML/JS</td></tr>
+        </tbody>
+      </table></div>
+      <p class="small" style="margin-top:10px">Ojo: una ventana superpuesta no se ve sobre juegos en pantalla completa exclusiva; en modo «ventana sin bordes» sí. Los audios suenan igual aunque la rueda no se vea.</p>
+    </div>
+  </div>
+</section>
+
+<section class="band wrap" style="padding-top:0">
+  <h2>Qué más puede tener</h2>
+  <div class="grid3">
+    <div class="card"><h3>Ya en la maqueta</h3><p>Volumen por audio, volumen maestro, monitor en audífonos, detener todo, varias páginas o categorías, colores por audio, atajo global configurable, números 1–8.</p></div>
+    <div class="card"><h3>Para la primera versión</h3><p>Arrastrar y soltar archivos, recortar inicio y fin, modo «mantener y soltar» o «pulsar y elegir», atajo propio por audio, cortar un audio si se vuelve a pulsar.</p></div>
+    <div class="card"><h3>Más adelante</h3><p>Iconos o imágenes por audio, superponer o reemplazar el que está sonando, repetir en bucle, buscador, importar y exportar la configuración, bajar tu voz mientras suena un audio.</p></div>
+  </div>
+</section>
+
+<script>
+{
+const pages=[
+  {name:'Memes',items:[['Aplausos','clap',100,'#ffb547'],['Risa','laugh',85,'#ff5a4e'],['Bocina','horn',60,'#ff7ac6'],['Redoble','roll',110,'#b68cff'],['Bruh','bruh',130,'#8ec5ff'],['Error','err',75,'#5ee0c2'],['Victoria','win',90,'#c8f169'],['Grillos','crick',120,'#f3efe8']]},
+  {name:'Partida',items:[['Gg','win',90,'#c8f169'],['Ayuda','err',100,'#ff5a4e'],['Cuidado','horn',70,'#ffb547'],['Listo','crick',100,'#8ec5ff'],['Vamos','roll',95,'#b68cff'],['Uff','bruh',110,'#ff7ac6']]}
+].map(p=>({name:p.name,items:p.items.map(([name,kind,vol,col])=>({name,kind,vol,col}))}));
+const st={view:'radial',pg:0,open:true,hover:-1,playing:new Set(),master:80,rec:false};
+const $=id=>document.getElementById(id);
+const svg=$('svg'),box=$('box');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const items=()=>pages[st.pg].items;
+
+/* audio sintetizado de prueba */
+let ac=null;const live=new Set();
+function ctx(){if(!ac){const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;ac=new C()}if(ac.state==='suspended')ac.resume();return ac}
+function play(i){
+  const it=items()[i];if(!it)return;const a=ctx();if(!a)return;
+  const out=a.createGain();out.gain.value=(it.vol/100)*(st.master/100)*.35;out.connect(a.destination);
+  const t=a.currentTime,nodes=[];
+  const tone=(type,f1,f2,t0,d,amp=1)=>{const o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.setValueAtTime(f1,t+t0);o.frequency.exponentialRampToValueAtTime(f2,t+t0+d);g.gain.setValueAtTime(0,t+t0);g.gain.linearRampToValueAtTime(amp,t+t0+.01);g.gain.exponentialRampToValueAtTime(.001,t+t0+d);o.connect(g);g.connect(out);o.start(t+t0);o.stop(t+t0+d+.05);nodes.push(o)};
+  const noise=(t0,d,amp=1)=>{const n=a.sampleRate*d|0,b=a.createBuffer(1,n,a.sampleRate),c=b.getChannelData(0);for(let k=0;k<n;k++)c[k]=(Math.random()*2-1)*(1-k/n)**3;const s=a.createBufferSource(),g=a.createGain();g.gain.value=amp;s.buffer=b;s.connect(g);g.connect(out);s.start(t+t0);nodes.push(s)};
+  let dur=.8;
+  if(it.kind==='clap'){for(let k=0;k<14;k++)noise(k*.07+Math.random()*.03,.09,.9);dur=1.1}
+  if(it.kind==='laugh'){for(let k=0;k<6;k++)tone('triangle',520-k*30,380-k*30,k*.13,.11);dur=.9}
+  if(it.kind==='horn'){tone('sawtooth',233,230,0,.55,.6);tone('sawtooth',294,290,0,.55,.4);dur=.6}
+  if(it.kind==='roll'){for(let k=0;k<16;k++)noise(k*.045,.05,.6);noise(.75,.5,1);tone('sine',90,60,.75,.4);dur=1.3}
+  if(it.kind==='bruh'){tone('sawtooth',160,70,0,.6,.7);dur=.7}
+  if(it.kind==='err'){tone('square',440,430,0,.15,.5);tone('square',330,320,.18,.25,.5);dur=.5}
+  if(it.kind==='win'){[523,659,784,1046].forEach((f,k)=>tone('sine',f,f,k*.1,k===3?.5:.12));dur=.9}
+  if(it.kind==='crick'){for(let k=0;k<8;k++)tone('sine',4200,4000,k*.09+(k>3?.3:0),.05,.5);dur=1.1}
+  const rec={nodes,out};live.add(rec);
+  st.playing.add(i);draw();
+  setTimeout(()=>{live.delete(rec);st.playing.delete(i);draw()},dur*1000);
+}
+function stopAll(){for(const r of live){r.out.disconnect();}live.clear();st.playing.clear();draw()}
+
+/* geometría */
+const C=300,pol=(r,a)=>[C+r*Math.cos(a),C+r*Math.sin(a)];
+function sector(r0,r1,a0,a1,cx=0,cy=0){const [x0,y0]=pol(r1,a0),[x1,y1]=pol(r1,a1),[x2,y2]=pol(r0,a1),[x3,y3]=pol(r0,a0),L=a1-a0>Math.PI?1:0;return `M${x0+cx} ${y0+cy}A${r1} ${r1} 0 ${L} 1 ${x1+cx} ${y1+cy}L${x2+cx} ${y2+cy}A${r0} ${r0} 0 ${L} 0 ${x3+cx} ${y3+cy}Z`}
+function arc(r,a0,a1){const [x0,y0]=pol(r,a0),[x1,y1]=pol(r,a1);return `M${x0} ${y0}A${r} ${r} 0 ${a1-a0>Math.PI?1:0} 1 ${x1} ${y1}`}
+
+function radial(){
+  const its=items(),n=its.length,step=2*Math.PI/n,R=262,r=96;let s='';
+  its.forEach((it,i)=>{
+    const a0=-Math.PI/2-step/2+i*step+.012,a1=a0+step-.024,m=(a0+a1)/2,h=st.hover===i,p=st.playing.has(i);
+    const dx=h?Math.cos(m)*10:0,dy=h?Math.sin(m)*10:0;
+    s+=`<g data-i="${i}"><path d="${sector(r,R,a0,a1,dx,dy)}" fill="${it.col}" fill-opacity="${h||p?.9:.22}" stroke="${it.col}" stroke-opacity=".8" stroke-width="2"/>`;
+    const [lx,ly]=pol((r+R)/2+8,m);
+    s+=`<text x="${lx+dx}" y="${ly+dy-6}" text-anchor="middle" font-size="22" font-weight="700" ${h||p?'style="fill:#17120f"':''}>${esc(it.name)}</text>`;
+    s+=`<text x="${lx+dx}" y="${ly+dy+20}" text-anchor="middle" font-size="16" opacity=".75" ${h||p?'style="fill:#17120f"':''}>${i+1} · ${it.vol}%</text>`;
+    s+=`<path d="${arc(R+16,a0,a0+(a1-a0)*Math.min(it.vol,150)/150)}" stroke="${it.col}" stroke-width="6" stroke-linecap="round" fill="none" transform="translate(${dx} ${dy})"/></g>`;
+  });
+  const it=its[st.hover];
+  s+=`<circle cx="${C}" cy="${C}" r="${r-10}" fill="#17171d" stroke="#3a3a46"/>`;
+  s+=it?`<text x="${C}" y="${C-4}" text-anchor="middle" font-size="24" font-weight="700">${esc(it.name)}</text><text x="${C}" y="${C+24}" text-anchor="middle" font-size="16" opacity=".7">volumen ${it.vol}%</text>`
+       :`<text x="${C}" y="${C+6}" text-anchor="middle" font-size="18" opacity=".7">${esc(pages[st.pg].name)}</text>`;
+  return s;
+}
+function burbujas(){
+  const its=items(),n=its.length,R=205,b=56;let s='';
+  s+=`<circle cx="${C}" cy="${C}" r="${R}" fill="none" stroke="#ffffff14" stroke-width="2" stroke-dasharray="4 8"/>`;
+  its.forEach((it,i)=>{
+    const a=-Math.PI/2+i*2*Math.PI/n,[x,y]=pol(R,a),h=st.hover===i,p=st.playing.has(i),rr=h?b+6:b,cf=2*Math.PI*(rr+9);
+    s+=`<g data-i="${i}"><circle cx="${x}" cy="${y}" r="${rr+9}" fill="none" stroke="#ffffff1a" stroke-width="5"/>`;
+    s+=`<circle cx="${x}" cy="${y}" r="${rr+9}" fill="none" stroke="${it.col}" stroke-width="5" stroke-linecap="round" stroke-dasharray="${cf*Math.min(it.vol,150)/150} ${cf}" transform="rotate(-90 ${x} ${y})"/>`;
+    s+=`<circle cx="${x}" cy="${y}" r="${rr}" fill="${it.col}" fill-opacity="${h||p?.95:.2}" stroke="${it.col}" stroke-width="2"/>`;
+    s+=`<text x="${x}" y="${y-8}" text-anchor="middle" font-size="26" font-weight="700" ${h||p?'style="fill:#17120f"':''}>${i+1}</text>`;
+    s+=`<text x="${x}" y="${y+18}" text-anchor="middle" font-size="16" font-weight="600" ${h||p?'style="fill:#17120f"':''}>${esc(it.name)}</text></g>`;
+  });
+  const it=its[st.hover];
+  s+=`<g data-nav="-1"><path d="M${C-96} ${C}l16 -14v28z" fill="#a7a3ad" style="cursor:pointer"/><rect x="${C-110}" y="${C-24}" width="40" height="48" fill="transparent" style="cursor:pointer"/></g>`;
+  s+=`<g data-nav="1"><path d="M${C+96} ${C}l-16 -14v28z" fill="#a7a3ad" style="cursor:pointer"/><rect x="${C+70}" y="${C-24}" width="40" height="48" fill="transparent" style="cursor:pointer"/></g>`;
+  s+=`<text x="${C}" y="${C-6}" text-anchor="middle" font-size="24" font-weight="700">${esc(it?it.name:pages[st.pg].name)}</text>`;
+  s+=`<text x="${C}" y="${C+20}" text-anchor="middle" font-size="15" opacity=".7">${it?'volumen '+it.vol+'%':'página '+(st.pg+1)+' de '+pages.length}</text>`;
+  return s;
+}
+function abanico(){
+  const its=items(),n=its.length,step=Math.min(14,110/n),px=C,py=720,dist=440,w=96,hh=170;let s='';
+  its.forEach((it,i)=>{
+    const ang=(i-(n-1)/2)*step,h=st.hover===i,p=st.playing.has(i),lift=h?28:0,x=px-w/2,y=py-dist-hh/2-lift,v=Math.min(it.vol,150)/150;
+    s+=`<g data-i="${i}" transform="rotate(${ang} ${px} ${py})">`;
+    s+=`<rect x="${x}" y="${y}" width="${w}" height="${hh}" rx="12" fill="${h||p?it.col:'#20202a'}" stroke="${it.col}" stroke-width="2"/>`;
+    s+=`<text x="${px}" y="${y+34}" text-anchor="middle" font-size="24" font-weight="700" ${h||p?'style="fill:#17120f"':''}>${i+1}</text>`;
+    s+=`<text x="${px}" y="${y+62}" text-anchor="middle" font-size="16" font-weight="600" ${h||p?'style="fill:#17120f"':''}>${esc(it.name)}</text>`;
+    s+=`<rect x="${px-6}" y="${y+80}" width="12" height="68" rx="6" fill="${h||p?'#17120f33':'#ffffff1a'}"/>`;
+    s+=`<rect x="${px-6}" y="${y+80+68*(1-v)}" width="12" height="${68*v}" rx="6" fill="${h||p?'#17120f':it.col}"/>`;
+    s+=`<text x="${px}" y="${y+166}" text-anchor="middle" font-size="13" opacity=".8" ${h||p?'style="fill:#17120f"':''}>${it.vol}%</text></g>`;
+  });
+  s+=`<circle cx="${px}" cy="${py-150}" r="0"/>`;
+  const it=its[st.hover];
+  s+=`<text x="${C}" y="${470}" text-anchor="middle" font-size="22" font-weight="700">${esc(it?it.name+' · '+it.vol+'%':pages[st.pg].name)}</text>`;
+  s+=`<text x="${C}" y="${498}" text-anchor="middle" font-size="15" opacity=".7">${it?'ruedita del mouse: volumen':'elige una carta'}</text>`;
+  return s;
+}
+const views={radial,burbujas,abanico};
+const hints={radial:'Apunta y haz clic',burbujas:'Clic o tecla 1–8; flechas cambian de página',abanico:'Pasa por las cartas y haz clic'};
+
+function draw(){
+  document.querySelectorAll('.tab').forEach(t=>t.setAttribute('aria-selected',t.dataset.v===st.view));
+  $('pages').innerHTML=pages.map((p,i)=>`<button class="pg" data-pg="${i}" aria-pressed="${i===st.pg}">${esc(p.name)}</button>`).join('');
+  $('hint').innerHTML=esc(hints[st.view]);
+  $('toggle').textContent=st.open?'Cerrar rueda':'Abrir rueda';
+  $('toggle').classList.toggle('hot',!st.open);
+  svg.innerHTML=st.open?views[st.view]():'';
+  let cl=box.querySelector('.closed');
+  if(!st.open&&!cl){cl=document.createElement('div');cl.className='closed';cl.innerHTML='<div><b>Rueda cerrada</b>Pulsa <kbd>T</kbd> o «Abrir rueda». En la app, tu atajo global la abre sobre cualquier ventana.</div>';box.appendChild(cl)}
+  if(st.open&&cl)cl.remove();
+  $('pgname').textContent=pages[st.pg].name;
+  list();
+}
+function list(){
+  const L=$('list'),its=items();
+  if(L.dataset.pg!==String(st.pg)){
+    L.dataset.pg=st.pg;
+    L.innerHTML=its.map((it,i)=>`<div class="it" data-row="${i}"><span class="sw" style="background:${it.col}"></span><label class="nm" for="v${st.pg}-${i}">${i+1}. ${esc(it.name)}</label><input type="range" id="v${st.pg}-${i}" data-v="${i}" min="0" max="150" step="5" value="${it.vol}" style="--c:${it.col}"><span class="pct"></span><button class="play" data-p="${i}" aria-label="Probar ${esc(it.name)}"><svg viewBox="0 0 10 10"><path d="M2 1l7 4-7 4z"/></svg></button></div>`).join('');
+  }
+  its.forEach((it,i)=>{const row=L.querySelector(`[data-row="${i}"]`);if(!row)return;const r=row.querySelector('input');if(+r.value!==it.vol)r.value=it.vol;r.style.setProperty('--p',(it.vol/150*100)+'%');row.querySelector('.pct').textContent=it.vol+'%';row.classList.toggle('on',st.playing.has(i)||st.hover===i)});
+  const m=$('master');m.style.setProperty('--p',st.master+'%');$('masterv').textContent=st.master+'%';
+}
+function setView(v){if(!views[v])return;st.view=v;st.hover=-1;if(location.hash!=='#'+v)history.replaceState(null,'','#'+v);draw()}
+function setPage(d){st.pg=(st.pg+d+pages.length)%pages.length;st.hover=-1;draw()}
+
+$('tabs').addEventListener('click',e=>{const t=e.target.closest('[data-v]');if(t)setView(t.dataset.v)});
+$('pages').addEventListener('click',e=>{const b=e.target.closest('[data-pg]');if(b){st.pg=+b.dataset.pg;st.hover=-1;draw()}});
+$('toggle').addEventListener('click',()=>{st.open=!st.open;st.hover=-1;draw()});
+$('stop').addEventListener('click',stopAll);
+svg.addEventListener('pointerover',e=>{const g=e.target.closest('[data-i]');const i=g?+g.dataset.i:-1;if(i!==st.hover){st.hover=i;draw()}});
+svg.addEventListener('pointerleave',()=>{if(st.hover!==-1){st.hover=-1;draw()}});
+svg.addEventListener('click',e=>{const nv=e.target.closest('[data-nav]');if(nv){setPage(+nv.dataset.nav);return}const g=e.target.closest('[data-i]');if(g)play(+g.dataset.i)});
+svg.addEventListener('wheel',e=>{const g=e.target.closest('[data-i]');if(!g)return;e.preventDefault();const it=items()[+g.dataset.i];it.vol=Math.max(0,Math.min(150,it.vol+(e.deltaY<0?5:-5)));draw()},{passive:false});
+$('list').addEventListener('input',e=>{const r=e.target.closest('[data-v]');if(!r)return;items()[+r.dataset.v].vol=+r.value;draw()});
+$('list').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(b)play(+b.dataset.p)});
+$('master').addEventListener('input',e=>{st.master=+e.target.value;list()});
+$('key').addEventListener('click',()=>{st.rec=true;$('key').textContent='Pulsa tu combinación…';$('key').classList.add('rec')});
+document.addEventListener('keydown',e=>{
+  if(st.rec){if(['Control','Alt','Shift','Meta'].includes(e.key))return;e.preventDefault();const k=[e.ctrlKey&&'Ctrl',e.altKey&&'Alt',e.shiftKey&&'Shift',e.metaKey&&'Win'].filter(Boolean);k.push(e.key.length===1?e.key.toUpperCase():e.key);$('key').textContent=k.join(' + ');$('key').classList.remove('rec');st.rec=false;return}
+  if(e.target.matches('input'))return;
+  if(e.key==='t'||e.key==='T'){st.open=!st.open;st.hover=-1;draw()}
+  else if(e.key==='Escape'){st.open=false;draw()}
+  else if(st.open&&/^[1-8]$/.test(e.key)){play(+e.key-1)}
+  else if(st.open&&e.key==='ArrowRight')setPage(1);
+  else if(st.open&&e.key==='ArrowLeft')setPage(-1);
+});
+window.addEventListener('hashchange',()=>setView(location.hash.slice(1)));
+const h=location.hash.slice(1);if(views[h])st.view=h;
+st.hover=1;draw();
+}
+</script>
+</body>
+</html>
