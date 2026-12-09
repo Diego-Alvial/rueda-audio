@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rueda de audio</title>
+<link rel="stylesheet" href="estilo.css">
+<style>
+header{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;padding:14px 18px;border-bottom:1px solid var(--line)}
+.estado{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--mute);flex:1}
+.punto{width:10px;height:10px;border-radius:50%;background:var(--acc);flex:none}
+.estado.ok .punto{background:var(--ok)}
+main{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(300px,1fr);gap:16px;padding:16px 18px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
+.pags{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.pag{background:transparent;border:1px solid var(--line);border-radius:8px;padding:6px 12px;color:var(--mute);min-height:34px}
+.pag.on{color:var(--ink);border-color:var(--sky);background:#8ec5ff1a}
+.pagbar{display:flex;gap:8px;align-items:center;margin-bottom:10px}
+.pagbar input{flex:1}
+.it{display:grid;grid-template-columns:22px 34px minmax(7em,1fr) minmax(90px,1.1fr) 3.4em auto auto;gap:8px;align-items:center;padding:7px 0;border-top:1px solid var(--line)}
+.it.on .num{color:var(--acc)}
+.num{font-weight:700;color:var(--mute);text-align:center}
+.rec{display:flex;gap:6px;align-items:center;grid-column:3/-1;font-size:13px;color:var(--mute);flex-wrap:wrap}
+.acc{display:flex;gap:4px}
+.vacio{border:2px dashed var(--line);border-radius:12px;padding:26px;text-align:center;color:var(--mute)}
+body.drop .vacio,body.drop #lista{outline:2px dashed var(--sky);outline-offset:4px}
+.add{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px}
+.prev{position:relative;aspect-ratio:1;max-width:340px;margin:0 auto}
+.prev svg{position:absolute;inset:0;width:100%;height:100%}
+.f{display:grid;grid-template-columns:9.5em minmax(0,1fr) auto;gap:8px;align-items:center;margin:8px 0}
+.f select{width:100%}
+.chk{display:flex;gap:8px;align-items:center;margin:6px 0}
+.chk input{width:17px;height:17px;accent-color:var(--acc)}
+.keybtn{border:1px dashed #4a4a58;background:#26262f;border-radius:8px;padding:7px 12px;white-space:nowrap}
+.keybtn.grabando{border-color:var(--acc);color:var(--acc)}
+.aviso{color:#ffb547;font-size:13px;margin:4px 0 0}
+ol{margin:6px 0 0;padding-left:20px;color:var(--mute);font-size:14px}
+.col{display:flex;flex-direction:column;gap:16px}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Rueda de audio</h1>
+  <div class="estado" id="estado"><span class="punto"></span><span id="estadoTxt">Iniciando…</span></div>
+  <button class="btn" id="detener">Detener todo</button>
+</header>
+<main>
+  <section class="card">
+    <div class="pags" id="pags"></div>
+    <div class="pagbar">
+      <input type="text" id="pagNombre" aria-label="Nombre de la página" maxlength="24">
+      <button class="btn" id="pagBorrar">Borrar página</button>
+    </div>
+    <div id="lista"></div>
+    <div class="add">
+      <button class="btn hot" id="agregar">Agregar audios</button>
+      <span class="small">o arrastra archivos MP3, WAV, OGG, FLAC o M4A a esta ventana. Máximo 8 por página.</span>
+      <input type="file" id="archivos" accept=".mp3,.wav,.ogg,.oga,.flac,.m4a,.webm,audio/*" multiple hidden>
+    </div>
+  </section>
+
+  <div class="col">
+    <section class="card">
+      <div class="prev"><svg id="prev" viewBox="0 0 600 600" aria-label="Vista previa de la rueda"></svg></div>
+      <p class="small" style="text-align:center;margin:6px 0 0">Vista previa: clic para probar, ruedita del mouse para el volumen.</p>
+    </section>
+
+    <section class="card">
+      <h2>Atajo y rueda</h2>
+      <div class="f"><span>Atajo global</span><button class="keybtn" id="atajo"></button><span></span></div>
+      <div class="f"><label for="modo">Al usar el atajo</label>
+        <select id="modo"><option value="hold">Mantener, apuntar y soltar</option><option value="toggle">Pulsar, luego hacer clic</option></select><span></span></div>
+      <p class="aviso" id="atajoErr" hidden></p>
+      <label class="chk"><input type="checkbox" id="overlap"> Permitir varios audios a la vez</label>
+      <label class="chk"><input type="checkbox" id="toggleSame"> Elegir un audio que ya suena lo detiene</label>
+    </section>
+
+    <section class="card">
+      <h2>Sonido</h2>
+      <div class="f"><label for="master">Volumen maestro</label><input type="range" id="master" min="0" max="100" step="1"><span class="pct" id="masterV"></span></div>
+      <div class="f"><label for="mic">Tu micrófono</label><select id="mic"></select><span></span></div>
+      <div class="f"><label for="micVol">Volumen de tu voz</label><input type="range" id="micVol" min="0" max="150" step="5"><span class="pct" id="micVolV"></span></div>
+      <div class="f"><label for="out">Salida a Discord</label><select id="out"></select><span></span></div>
+      <p class="aviso" id="outAviso" hidden></p>
+      <label class="chk"><input type="checkbox" id="monitor"> Escuchar los audios en mis audífonos</label>
+      <div class="f"><label for="mon">Audífonos</label><select id="mon"></select><span></span></div>
+      <div class="f"><label for="monVol">Volumen monitor</label><input type="range" id="monVol" min="0" max="100" step="1"><span class="pct" id="monVolV"></span></div>
+      <button class="btn" id="refrescar">Actualizar dispositivos</button>
+    </section>
+
+    <section class="card">
+      <h2>Configurar Discord</h2>
+      <ol>
+        <li>Instala VB-CABLE (vb-audio.com/Cable) y reinicia el PC.</li>
+        <li>Aquí arriba, en «Salida a Discord», elige <b>CABLE Input</b>.</li>
+        <li>En Discord, Ajustes de voz y vídeo, Dispositivo de entrada: <b>CABLE Output</b>.</li>
+        <li>En Discord desactiva la supresión de ruido (Krisp) si corta los audios.</li>
+        <li>Cerrar esta ventana la deja en la bandeja del sistema; el atajo sigue funcionando.</li>
+      </ol>
+    </section>
+  </div>
+</main>
+<script src="shared.js"></script>
+<script src="engine.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
