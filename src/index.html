@@ -33,6 +33,9 @@ body.drop .vacio,body.drop #lista{outline:2px dashed var(--sky);outline-offset:4
 .chk input{width:17px;height:17px;accent-color:var(--acc)}
 .keybtn{border:1px dashed #4a4a58;background:#26262f;border-radius:8px;padding:7px 12px;white-space:nowrap}
 .keybtn.grabando{border-color:var(--acc);color:var(--acc)}
+.medidor{position:relative;height:10px;border-radius:5px;background:#2a2a33;overflow:hidden;margin-top:2px}
+.medidor span{position:absolute;inset:0 auto 0 0;width:0;background:var(--ok);transition:width .06s linear}
+.medidor i{position:absolute;top:-2px;bottom:-2px;width:2px;background:var(--ink)}
 .aviso{color:#ffb547;font-size:13px;margin:4px 0 0}
 ol{margin:6px 0 0;padding-left:20px;color:var(--mute);font-size:14px}
 .col{display:flex;flex-direction:column;gap:16px}
@@ -81,6 +84,11 @@ ol{margin:6px 0 0;padding-left:20px;color:var(--mute);font-size:14px}
       <div class="f"><label for="master">Volumen maestro</label><input type="range" id="master" min="0" max="100" step="1"><span class="pct" id="masterV"></span></div>
       <div class="f"><label for="mic">Tu micrófono</label><select id="mic"></select><span></span></div>
       <div class="f"><label for="micVol">Volumen de tu voz</label><input type="range" id="micVol" min="0" max="150" step="5"><span class="pct" id="micVolV"></span></div>
+      <label class="chk"><input type="checkbox" id="denoise"> Quitar el ruido de fondo de mi voz</label>
+      <label class="chk"><input type="checkbox" id="gate"> Puerta de ruido: silencio total cuando no hablo</label>
+      <div class="f"><label for="gateDb">Umbral de la puerta</label><input type="range" id="gateDb" min="-80" max="-20" step="1"><span class="pct" id="gateDbV"></span></div>
+      <div class="medidor" aria-hidden="true"><span id="nivel"></span><i id="marca"></i></div>
+      <p class="small" style="margin:4px 0 8px">Nivel de tu micrófono. Al hablar normal la barra debe pasar la marca; en silencio, quedar por debajo.</p>
       <div class="f"><label for="out">Salida a Discord</label><select id="out"></select><span></span></div>
       <p class="aviso" id="outAviso" hidden></p>
       <label class="chk"><input type="checkbox" id="monitor"> Escuchar los audios en mis audífonos</label>
@@ -95,7 +103,7 @@ ol{margin:6px 0 0;padding-left:20px;color:var(--mute);font-size:14px}
         <li>Instala VB-CABLE (vb-audio.com/Cable) y reinicia el PC.</li>
         <li>Aquí arriba, en «Salida a Discord», elige <b>CABLE Input</b>.</li>
         <li>En Discord, Ajustes de voz y vídeo, Dispositivo de entrada: <b>CABLE Output</b>.</li>
-        <li>En Discord desactiva la supresión de ruido (Krisp) si corta los audios.</li>
+        <li>En Discord desactiva la supresión de ruido, la cancelación de eco y el control automático de ganancia: la app ya limpia tu voz sin cortar los audios.</li>
         <li>Cerrar esta ventana la deja en la bandeja del sistema; el atajo sigue funcionando.</li>
       </ol>
     </section>

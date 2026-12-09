@@ -167,6 +167,14 @@
     $('overlap').checked = cfg.overlap;
     $('toggleSame').checked = cfg.toggleSame;
     $('monitor').checked = cfg.monitor;
+    $('denoise').checked = cfg.denoise;
+    $('gate').checked = cfg.gate;
+    $('gateDb').value = cfg.gateDb;
+    $('gateDb').disabled = !cfg.gate;
+    $('gateDbV').textContent = cfg.gateDb + ' dB';
+    $('gateDb').style.setProperty('--p', ((cfg.gateDb + 80) / 60 * 100) + '%');
+    $('marca').style.left = ((cfg.gateDb + 80) / 60 * 100) + '%';
+    $('marca').hidden = !cfg.gate;
     for (const k of ['master', 'micVol', 'monVol']) {
       $(k).value = cfg[k];
       $(k).style.setProperty('--p', (cfg[k] / $(k).max * 100) + '%');
@@ -180,6 +188,21 @@
   for (const k of ['overlap', 'toggleSame', 'monitor']) {
     $(k).addEventListener('change', e => { cfg[k] = e.target.checked; Motor.volumenes(cfg); guardar(); });
   }
+  for (const k of ['denoise', 'gate']) {
+    $(k).addEventListener('change', e => { cfg[k] = e.target.checked; pintarAjustes(); Motor.filtros(cfg); guardar(); });
+  }
+  let umbral = null;
+  $('gateDb').addEventListener('input', e => {
+    cfg.gateDb = +e.target.value; pintarAjustes(); guardar();
+    clearTimeout(umbral); umbral = setTimeout(() => Motor.filtros(cfg), 250);
+  });
+
+  // Medidor del micrófono (de -80 a -20 dB, igual que el umbral).
+  (function medir() {
+    if (!document.hidden) $('nivel').style.width = clamp((Motor.nivelMic() + 80) / 60 * 100, 0, 100) + '%';
+    requestAnimationFrame(medir);
+  })();
+
   $('modo').addEventListener('change', async e => { cfg.mode = e.target.value; await aplicarAtajo(cfg.shortcut); guardar(); });
 
   async function aplicarAtajo(nuevo) {
