@@ -1,12 +1,13 @@
 // Motor de audio. Vive en la ventana de configuración (que se oculta, no se cierra).
 //
-// Ruta hacia Discord:  micrófono real ─┐
-//                                      ├─► ctxOut ─► "CABLE Input" ─► Discord usa "CABLE Output"
-//                      audios ─────────┘
-// Monitor:             audios ─► ctxMon ─► tus audífonos (sin tu voz, para no oírte a ti mismo)
+// Ruta hacia Discord:  micrófono real ─► quitar ruido ─► puerta ─┐
+//                                                                ├─► limitador ─► "CABLE Input" ─► Discord usa "CABLE Output"
+//                      audios ───────────────────────────────────┘
+// Monitor:             audios ─► limitador ─► tus audífonos (sin tu voz, para no oírte a ti mismo)
 const Motor = (() => {
   let cfg = null;
   let ctxOut = null, ctxMon = null, outGain = null, monGain = null, micGain = null, micStream = null;
+  let micNodos = [], medidor = null, ruidoListo = null;
   const buffers = new Map();   // archivo -> Promise<AudioBuffer>
   const activos = new Map();   // id de audio -> [AudioBufferSourceNode]
   const oyentes = new Set();
@@ -17,10 +18,10 @@ const Motor = (() => {
 
   async function cerrar() {
     detenerTodo();
-    if (micStream) micStream.getTracks().forEach(t => t.stop());
-    micStream = null;
+    soltarMic();
     for (const c of [ctxOut, ctxMon]) if (c) try { await c.close(); } catch {}
     ctxOut = ctxMon = null;
+    ruidoListo = null;
   }
 
   async function elegirSalida(ctx, id) {
@@ -29,41 +30,126 @@ const Motor = (() => {
     await ctx.setSinkId(id);
   }
 
+  // Limitador al final de cada salida: evita que voz + audios fuertes saturen y se distorsionen.
+  function limitador(ctx) {
+    const l = ctx.createDynamicsCompressor();
+    l.threshold.value = -3; l.knee.value = 0; l.ratio.value = 20;
+    l.attack.value = 0.002; l.release.value = 0.12;
+    l.connect(ctx.destination);
+    return l;
+  }
+
+  // Carga RNNoise y la puerta de ruido (archivos locales, sin internet) una sola vez por contexto.
+  function cargarFiltros() {
+    if (!ruidoListo) {
+      const base = new URL('vendor/web-noise-suppressor/', location.href).href;
+      ruidoListo = (async () => {
+        const lib = await import(base + 'index.js');
+        const [wasm] = await Promise.all([
+          lib.loadRnnoise({ url: base + 'rnnoise.wasm', simdUrl: base + 'rnnoise_simd.wasm' }),
+          ctxOut.audioWorklet.addModule(base + 'rnnoise/workletProcessor.js'),
+          ctxOut.audioWorklet.addModule(base + 'noiseGate/workletProcessor.js'),
+        ]);
+        return { lib, wasm };
+      })();
+      ruidoListo.catch(() => { ruidoListo = null; });
+    }
+    return ruidoListo;
+  }
+
+  function soltarMic() {
+    for (const n of micNodos) try { n.disconnect(); } catch {}
+    micNodos = [];
+    medidor = null;
+    if (micStream) micStream.getTracks().forEach(t => t.stop());
+    micStream = null;
+  }
+
+  // Cadena del micrófono: mic ─► [RNNoise] ─► [puerta de ruido] ─► medidor ─► volumen de voz ─► mezcla.
+  // Los audios no pasan por aquí, así que el filtro nunca los corta.
+  async function armarMic() {
+    soltarMic();
+    if (!ctxOut || !cfg.outId) return;
+    micStream = await navigator.mediaDevices.getUserMedia({
+      audio: {
+        deviceId: cfg.micId ? { exact: cfg.micId } : undefined,
+        channelCount: 1,
+        echoCancellation: false, noiseSuppression: false, autoGainControl: false,
+      },
+    });
+    let nodo = ctxOut.createMediaStreamSource(micStream);
+    micNodos.push(nodo);
+    let antesDePuerta = nodo;
+    if (cfg.denoise || cfg.gate) {
+      try {
+        const { lib, wasm } = await cargarFiltros();
+        if (cfg.denoise) {
+          const rn = new lib.RnnoiseWorkletNode(ctxOut, { wasmBinary: wasm, maxChannels: 1 });
+          nodo.connect(rn); nodo = rn; micNodos.push(rn);
+        }
+        antesDePuerta = nodo;
+        if (cfg.gate) {
+          const g = new lib.NoiseGateWorkletNode(ctxOut, {
+            openThreshold: cfg.gateDb, closeThreshold: cfg.gateDb - 6, holdMs: 250, maxChannels: 1,
+          });
+          nodo.connect(g); nodo = g; micNodos.push(g);
+        }
+      } catch (e) {
+        console.error(e);
+        ponerEstado(false, 'No se pudo cargar el filtro de ruido: ' + (e && e.message ? e.message : e));
+      }
+    }
+    nodo.connect(micGain);
+    // El medidor va antes de la puerta: así se ve tu nivel real para elegir el umbral.
+    medidor = ctxOut.createAnalyser(); medidor.fftSize = 1024;
+    antesDePuerta.connect(medidor);
+    micNodos.push(medidor);
+  }
+
+  // Nivel del micrófono en dBFS (tras quitar ruido, antes de la puerta), para ajustar el umbral.
+  function nivelMic() {
+    if (!medidor) return -100;
+    const d = new Float32Array(medidor.fftSize);
+    medidor.getFloatTimeDomainData(d);
+    let s = 0; for (const v of d) s += v * v;
+    return Math.max(-100, 20 * Math.log10(Math.sqrt(s / d.length) || 1e-5));
+  }
+
   // (Re)arranca todo con la configuración actual: dispositivos, micrófono y volúmenes.
   async function iniciar(nueva) {
     cfg = nueva;
     await cerrar();
     buffers.clear();
     try {
-      ctxOut = new AudioContext({ latencyHint: 'interactive' });
+      // RNNoise trabaja a 48 kHz.
+      ctxOut = new AudioContext({ latencyHint: 'interactive', sampleRate: 48000 });
       await elegirSalida(ctxOut, cfg.outId);
-      outGain = ctxOut.createGain(); outGain.connect(ctxOut.destination);
-      micGain = ctxOut.createGain(); micGain.connect(ctxOut.destination);
-
-      if (cfg.outId) {
-        // Sin efectos del navegador: Discord ya aplica los suyos.
-        micStream = await navigator.mediaDevices.getUserMedia({
-          audio: {
-            deviceId: cfg.micId ? { exact: cfg.micId } : undefined,
-            echoCancellation: false, noiseSuppression: false, autoGainControl: false,
-          },
-        });
-        ctxOut.createMediaStreamSource(micStream).connect(micGain);
-      }
+      const finOut = limitador(ctxOut);
+      outGain = ctxOut.createGain(); outGain.connect(finOut);
+      micGain = ctxOut.createGain(); micGain.connect(finOut);
+      await armarMic();
 
       ctxMon = new AudioContext({ latencyHint: 'interactive' });
       await elegirSalida(ctxMon, cfg.monId);
-      monGain = ctxMon.createGain(); monGain.connect(ctxMon.destination);
+      monGain = ctxMon.createGain(); monGain.connect(limitador(ctxMon));
 
       volumenes(cfg);
       await Promise.all([ctxOut.resume(), ctxMon.resume()]);
-      ponerEstado(!!cfg.outId, cfg.outId
-        ? 'Activo: tu micrófono y los audios van a Discord'
-        : 'Falta elegir la salida hacia Discord (CABLE Input). Por ahora solo suena en tus audífonos.');
+      if (!estado.texto.startsWith('No se pudo cargar')) {
+        ponerEstado(!!cfg.outId, cfg.outId
+          ? 'Activo: tu micrófono y los audios van a Discord'
+          : 'Falta elegir la salida hacia Discord (CABLE Input). Por ahora solo suena en tus audífonos.');
+      }
     } catch (e) {
       console.error(e);
       ponerEstado(false, 'Error de audio: ' + (e && e.message ? e.message : e));
     }
+  }
+
+  // Cambiar filtros o umbral solo rehace la cadena del micrófono, sin cortar los audios.
+  async function filtros(c) {
+    cfg = c;
+    try { await armarMic(); } catch (e) { ponerEstado(false, 'Error de micrófono: ' + (e.message || e)); }
   }
 
   function volumenes(c) {
@@ -136,7 +222,7 @@ const Motor = (() => {
   }
 
   return {
-    iniciar, volumenes, reproducir, detenerTodo, dispositivos, duracion,
+    iniciar, volumenes, filtros, nivelMic, reproducir, detenerTodo, dispositivos, duracion,
     olvidar: file => buffers.delete(file),
     alCambiar: f => { oyentes.add(f); f(estado, new Set(activos.keys())); },
   };

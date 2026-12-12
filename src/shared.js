@@ -11,6 +11,9 @@ const CONFIG_BASE = {
   master: 80,
   micVol: 100,
   micId: '', micLabel: '',
+  denoise: true,           // RNNoise sobre tu voz (no sobre los audios)
+  gate: false,             // puerta de ruido: silencio total cuando no hablas
+  gateDb: -50,             // umbral de la puerta en dBFS
   outId: '', outLabel: '', // salida hacia Discord (CABLE Input)
   monitor: true,
   monVol: 70,
@@ -22,6 +25,9 @@ const CONFIG_BASE = {
 
 function normalizar(raw) {
   const c = Object.assign({}, CONFIG_BASE, raw || {});
+  c.denoise = c.denoise !== false;
+  c.gate = !!c.gate;
+  c.gateDb = clamp(Math.round(Number(c.gateDb)), -80, -20);
   if (!Array.isArray(c.pages) || !c.pages.length) c.pages = [{ name: 'Página 1', items: [] }];
   c.pages = c.pages.map((p, pi) => ({
     name: String(p.name || `Página ${pi + 1}`),
