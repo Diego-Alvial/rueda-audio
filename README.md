@@ -31,6 +31,7 @@ Panel de sonido, pestaña Grabación, CABLE Output, Propiedades, Opciones avanza
 - **Detener todo**: clic derecho en la rueda, el botón de la app o el icono de la bandeja.
 - **Agregar audios**: botón «Agregar audios» o arrastra archivos MP3, WAV, OGG, FLAC o M4A a la ventana. Hasta 8 por página.
 - Cada audio tiene color, volumen (hasta 150 %) y recorte de inicio y fin.
+- **Reordenar**: arrastra cada audio por su asa «⋮⋮» (o con los botones ↑/↓). El orden de la lista es el de los gajos de la rueda.
 - Cerrar la ventana la deja en la bandeja del sistema y el atajo sigue funcionando. Para salir, usa «Salir» en el icono de la bandeja.
 
 ## Ruido y calidad de tu voz

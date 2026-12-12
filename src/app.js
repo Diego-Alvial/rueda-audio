@@ -32,6 +32,7 @@
     }
     $('lista').innerHTML = its.map((it, i) => `
       <div class="it ${sonando.has(it.id) ? 'on' : ''}" data-i="${i}">
+        <span class="agarre" title="Arrastra para reordenar" aria-label="Arrastra para reordenar ${esc(it.name)}">⋮⋮</span>
         <span class="num">${i + 1}</span>
         <input type="color" data-k="color" value="${it.color}" aria-label="Color">
         <input type="text" data-k="name" value="${esc(it.name)}" maxlength="30" aria-label="Nombre">
@@ -99,6 +100,55 @@
   async function borrarArchivo(file) {
     Motor.olvidar(file);
     try { await invoke('delete_audio', { file }); } catch (e) { console.warn(e); }
+  }
+
+  /* ---------- reordenar arrastrando ---------- */
+  let arrastre = null; // { i: origen, j: destino, y0, h, centros, fila, filas }
+
+  $('lista').addEventListener('pointerdown', e => {
+    const asa = e.target.closest('.agarre'); if (!asa || arrastre) return;
+    e.preventDefault();
+    const fila = asa.closest('.it');
+    const filas = [...$('lista').querySelectorAll('.it')];
+    const rects = filas.map(f => f.getBoundingClientRect());
+    const i = +fila.dataset.i;
+    arrastre = { i, j: i, y0: e.clientY, h: rects[i].height, centros: rects.map(r => r.top + r.height / 2), fila, filas };
+    fila.classList.add('arrastrando');
+    document.body.classList.add('reordenando');
+    window.addEventListener('pointermove', moverArrastre);
+    window.addEventListener('pointerup', () => soltarArrastre(true), { once: true });
+    window.addEventListener('pointercancel', () => soltarArrastre(false), { once: true });
+  });
+
+  function moverArrastre(e) {
+    if (!arrastre) return;
+    const { i, y0, h, centros, fila, filas } = arrastre;
+    const dy = e.clientY - y0, centro = centros[i] + dy;
+    let j = i;
+    while (j > 0 && centro < centros[j - 1]) j--;
+    while (j < filas.length - 1 && centro > centros[j + 1]) j++;
+    arrastre.j = j;
+    fila.style.transform = `translateY(${dy}px)`;
+    filas.forEach((f, k) => {
+      if (k === i) return;
+      const d = k > i && k <= j ? -h : (k >= j && k < i ? h : 0);
+      f.style.transform = d ? `translateY(${d}px)` : '';
+    });
+  }
+
+  function soltarArrastre(aplica) {
+    window.removeEventListener('pointermove', moverArrastre);
+    if (!arrastre) return;
+    const { i, j } = arrastre;
+    arrastre = null;
+    document.body.classList.remove('reordenando');
+    if (aplica && j !== i) {
+      const its = pagina().items;
+      its.splice(j, 0, its.splice(i, 1)[0]);
+      guardar();
+    }
+    pintarLista();
+    pintarRueda();
   }
 
   /* ---------- agregar audios ---------- */
